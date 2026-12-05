@@ -877,7 +877,7 @@
     const stage = $('#deviceStage'), device = $('#device'), screen = $('#screen'), vid = $('#faceVid');
     const tabs = $$('#faces [role=tab]');
     const nameEl = $('#faceName'), pill = $('#facePill'), desc = $('#faceDesc');
-    let idx = 0, loaded = false, shown = 0, hold = 0, visible = false, hover = false;
+    let idx = 0, loaded = false, shown = 0, hold = 0, visible = false, hover = false, img = false;
     let hx = 0, hy = 0, sx = 0;
 
     const setTab = (i) => {
@@ -890,16 +890,19 @@
       nameEl.textContent = b.firstChild.textContent;
       const tier = b.dataset.t;
       pill.className = 'pill ' + (tier === 'all' ? '' : tier);
-      pill.textContent = tier === 'pro' ? 'Pro' : tier === 'free' ? 'Free' : '5 free · 5 Pro';
+      pill.textContent = tier === 'pro' ? 'Pro' : tier === 'free' ? 'Free' : '5 free · 10 Pro';
       desc.textContent = b.dataset.d;
     };
     const load = (i) => {
       const v = tabs[i].dataset.v;
       vid.poster = `assets/video/${v}.webp`;
-      vid.src = `assets/video/${v}.mp4`;
       loaded = true;
       shown = 0;
       hold = 0;
+      // a face with no clip yet shows its still
+      img = 'still' in tabs[i].dataset;
+      if (img) { vid.removeAttribute('src'); vid.load(); hold = 6; return; }
+      vid.src = `assets/video/${v}.mp4`;
       if (!reduce && !still && visible) vid.play().catch(() => {});
     };
     const select = (i, user) => {
@@ -937,7 +940,7 @@
     // the selected tab fills while its face plays, then the next one comes on
     const tick = (dt) => {
       if (!visible || still || reduce) return false;
-      if (hold && !hover && !vid.paused) {
+      if (hold && !hover && (img || !vid.paused)) {
         shown += dt;
         tabs[idx].style.setProperty('--fp', clamp(shown / hold).toFixed(3));
         if (shown >= hold) select((idx + 1) % tabs.length);

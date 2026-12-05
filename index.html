@@ -158,7 +158,7 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
     <div class="setup-grid">
       <ol class="steps" id="steps">
         <li data-n="1"><span class="st-n">01</span><div><h3>Mount the phone</h3><p>Put your Android phone on the handlebar, in landscape. Speed, lean angle and heading work straight away, from the phone's own sensors.</p></div></li>
-        <li data-n="2"><span class="st-n">02</span><div><h3>Plug in an adapter</h3><p>An OBD-II Bluetooth adapter goes in your bike's diagnostic port, often under the seat or a side panel. Pair it once, and the cockpit reads the engine.</p></div></li>
+        <li data-n="2"><span class="st-n">02</span><div><h3>Plug in an adapter</h3><p>An OBD-II Bluetooth adapter goes in your bike's diagnostic port, often under the seat or a side panel. Pair it once, and the cockpit reads the engine. No adapter yet? The app's Get your adapter page shows what to order for your bike.</p></div></li>
         <li data-n="3"><span class="st-n">03</span><div><h3>Pick your bike, ride</h3><p>Choose from 97 India-spec presets or add your own. Switch on, the self-test runs, the lamps light and go out, and you're cleared to ride.</p><p class="note">Set it up before you ride. Hands on the bars, eyes on the road.</p></div></li>
       </ol>
       <figure class="bikefig" id="bikefig" data-step="0">
@@ -223,12 +223,13 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
       <button type="button" role="tab" aria-selected="false" data-v="stealth" data-t="pro" data-d="Night blackout: speed, gear and a rev line on black. The rest wakes only when something needs you.">Stealth<em>Pro</em><i></i></button>
       <button type="button" role="tab" aria-selected="false" data-v="tourer" data-t="pro" data-d="Heading, trip, range and arrival time. On a route it shows the next turn, and whether your range reaches the end.">Tourer<em>Pro</em><i></i></button>
       <button type="button" role="tab" aria-selected="false" data-v="roadbook" data-t="pro" data-d="A rally trip meter you can nudge with + and −, a leg counter, heading and speed.">Roadbook<em>Pro</em><i></i></button>
-      <button type="button" role="tab" aria-selected="false" data-v="collection" data-t="all" data-d="Fourteen RIDE faces in all. BLADES, CLUSTER, MONOLITH, STRIP and CLASSIC are free; the other nine come with Pro.">All fourteen<em>14</em><i></i></button>
+      <button type="button" role="tab" aria-selected="false" data-v="engine" data-t="pro" data-still data-d="A live engine cutaway: piston, valves and crank move with your revs, beside speed, gear, ignition advance, manifold pressure and fuel flow. Still shown. A glance at a stop, not in traffic.">Engine<em>New · Pro</em><i></i></button>
+      <button type="button" role="tab" aria-selected="false" data-v="collection" data-t="all" data-d="Fifteen RIDE faces in all, each with its own type. BLADES, CLUSTER, MONOLITH, STRIP and CLASSIC are free; the other ten come with Pro, most with a backdrop that moves with the bike.">All fifteen<em>15</em><i></i></button>
     </div>
     <div class="face-cap" aria-live="polite"><b id="faceName">Cluster</b><span class="pill free" id="facePill">Free</span><p id="faceDesc">Compressor RPM and a split flight display. Above walking pace, the cockpit declutters to this.</p></div>
   </div>
   <ul class="stats" data-reveal>
-    <li><b data-count="14">14</b><span>RIDE faces · 5 free</span></li>
+    <li><b data-count="15">15</b><span>RIDE faces · 5 free</span></li>
     <li><b data-count="11">11</b><span>Rev gauges · 6 free</span></li>
     <li><b data-count="97">97</b><span>Bike presets</span></li>
     <li><b>0</b><span>Accounts, clouds or ads</span></li>
@@ -321,6 +322,22 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
     </article>
     <article class="card" data-reveal data-glow>
       <div class="ci">
+        <div class="media care" aria-hidden="true">
+          <p class="care-b"><b>Engine cold</b>Keep the revs low until it warms</p>
+        </div>
+        <div class="txt"><p class="kicker amber">Bike care</p><h3>Habits that wear a bike</h3><p>A quiet banner when you rev a cold engine, sit on the limiter, idle for five minutes, leave the key on with the engine off, or crank too long, with what to do instead.</p></div>
+      </div>
+    </article>
+    <article class="card span2" data-reveal data-glow>
+      <div class="ci">
+        <div class="media pump" aria-hidden="true">
+          <p class="pump-b"><b>Pay at the pump</b><span>UPI</span></p>
+        </div>
+        <div class="txt"><p class="kicker">Fuel</p><h3>Pay at the pump</h3><p>One button opens your UPI app to scan the pump's QR. Come back and F-43 offers to log the fill-up while the litres are still on the pump. No payment passes through F-43.</p></div>
+      </div>
+    </article>
+    <article class="card span2" data-reveal data-glow>
+      <div class="ci">
         <div class="media mayday" aria-hidden="true"><span class="md-btn">Mayday</span><i></i><i></i><i></i></div>
         <div class="txt"><p class="kicker red">SOS</p><h3>One-tap Mayday</h3><p>Text your people your live location, or call them, from one button.</p></div>
       </div>
@@ -339,7 +356,7 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
     <div class="lab-frame">
       <video muted playsinline loop preload="none" poster="assets/video/mechlab.webp" data-src="assets/video/mechlab.mp4" aria-label="Mechanical Lab: a 3D engine turning over, then shown in an exploded view."></video>
       <span class="lb a" aria-hidden="true"></span><span class="lb b" aria-hidden="true"></span><span class="lb c" aria-hidden="true"></span><span class="lb d" aria-hidden="true"></span>
-      <p class="lab-cap"><b>Mechanical Lab</b><span>Your engine in 3D: piston, valves and heat move with the data. Sample data shown.</span></p>
+      <p class="lab-cap"><b>Mechanical Lab</b><span>Your engine in 3D: piston, valves and heat move with the data, with real engine sounds. The Yezdi Roadster and the air-cooled Hero Xtreme 125R get their own engines. Sample data shown.</span></p>
     </div>
   </div>
   <div class="pro-row">
@@ -371,7 +388,7 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
         <button type="button" role="radio" aria-checked="false" data-mode="pro">With Pro</button>
         <i class="seg-thumb" aria-hidden="true"></i>
       </div>
-      <p class="cmp-count" aria-live="polite"><b id="cmpN">10</b> / 21 systems armed</p>
+      <p class="cmp-count" aria-live="polite"><b id="cmpN">12</b> / 23 systems armed</p>
     </div>
     <ul class="cmp-list">
       <li data-t="free"><i class="ic"></i><b>Cockpit</b><span>Speed, gear, engine tiles, six rev gauge styles</span></li>
@@ -384,6 +401,8 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
       <li data-t="free"><i class="ic"></i><b>Mission Complete</b><span>Your route draws itself after every ride</span></li>
       <li data-t="free"><i class="ic"></i><b>Pilot ranks</b><span>Cadet to Air Marshal, for everyone</span></li>
       <li data-t="free"><i class="ic"></i><b>Phone heat warnings</b><span>Warm and hot alerts on the mount</span></li>
+      <li data-t="free"><i class="ic"></i><b>Bike care tips</b><span>Cold revs, the limiter, long idles, key left on</span></li>
+      <li data-t="free"><i class="ic"></i><b>Pay at the pump</b><span>Opens your UPI app, then logs the fill-up</span></li>
       <li data-t="pro"><i class="ic"></i><b>Bike Health and Checkup</b><span>A one-minute checkup: battery, cranking, idle, charging</span></li>
       <li data-t="pro"><i class="ic"></i><b>Full fault detail</b><span>Causes, checks, freeze frame, history, multimeter tests</span></li>
       <li data-t="pro"><i class="ic"></i><b>ECU Report</b><span>Misfires, O2 response, fuelling and charging</span></li>
@@ -391,7 +410,7 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
       <li data-t="pro"><i class="ic"></i><b>Mechanical Lab</b><span>The 3D engine, with a fault map</span></li>
       <li data-t="pro"><i class="ic"></i><b>Learn your bike</b><span>Finds your bike's own CAN signals</span></li>
       <li data-t="pro"><i class="ic"></i><b>CAN sniffer</b><span>Every ID and byte, with mark, filter and save</span></li>
-      <li data-t="pro"><i class="ic"></i><b>More instruments</b><span>Nine RIDE faces, five rev gauges, six HYPER colourways</span></li>
+      <li data-t="pro"><i class="ic"></i><b>More instruments</b><span>Ten RIDE faces with moving backdrops, including ENGINE, five rev gauges, six HYPER colourways</span></li>
       <li data-t="pro"><i class="ic"></i><b>Flight Debrief</b><span>A share card for every ride, Dyno and Flight Recorder</span></li>
       <li data-t="pro"><i class="ic"></i><b>Voice and callouts</b><span>Spoken navigation, tower clearance, engine callouts, radar scope</span></li>
       <li data-t="pro"><i class="ic"></i><b>Garage</b><span>More than one bike, each with its own logs</span></li>
@@ -463,12 +482,13 @@ setTimeout(function(){if(!window.__f43){d.classList.remove('booting');d.classLis
   <div class="faq-list" id="faqList">
     <details data-c="start"><summary><span>Is F-43 Moto OS free?</span></summary><div class="a"><p>Yes. The download is free, and the safety features, reading and clearing fault codes, and the full live dashboard stay free. Bike Health, Bike Checkup and the full detail behind each fault come with F-43 Pro: a one-time unlock with no subscription. A 7-day trial of everything starts the first time your bike connects.</p></div></details>
     <details data-c="start"><summary><span>Does it work without an OBD-II adapter?</span></summary><div class="a"><p>Partly. Speed, lean, heading, crash detection, navigation and the logs work from the phone alone. Engine data, fault codes and the ECU Report need an OBD-II Bluetooth adapter in your bike's diagnostic port.</p></div></details>
+    <details data-c="start"><summary><span>Is there an iPhone version?</span></summary><div class="a"><p>Not yet. F-43 runs on Android today, and an iPhone version is in the works, with no date yet. iPhones only connect to Bluetooth LE (BLE) adapters, not the common Classic Bluetooth ELM327 ones, so if you'll switch to an iPhone, pick a BLE adapter.</p></div></details>
     <details data-c="start"><summary><span>Can I try it before I buy an adapter?</span></summary><div class="a"><p>Yes. Demo mode runs a simulated bike, so you can try every screen first. Demo rides never count toward your rank or your logs.</p></div></details>
     <details data-c="ecu"><summary><span>Will using F-43 for hours on a long ride harm my ECU?</span></summary><div class="a"><p>No. F-43 only reads. It asks the ECU for one reading at a time (revs, speed, coolant temperature), waits for the answer, then asks for the next, about ten times a second. That's the same diagnostic link a service-centre scan tool uses, and BS6 bikes are required to support it. If your ECU doesn't report a reading, F-43 stops asking for it.</p><p>Reading doesn't write anything to the ECU's memory, so a ten-hour ride wears it no more than a ten-minute one.</p></div></details>
     <details data-c="ecu"><summary><span>Does F-43 change anything on my ECU?</span></summary><div class="a"><p>Only one thing, and only when you ask: clearing stored fault codes. You have to scan first, F-43 asks you to confirm, and it refuses while the bike is moving. Everything else only reads or listens: live data, fault scans, ECU details, the module scan, the CAN monitor and Learn your bike.</p></div></details>
     <details data-c="ecu"><summary><span>Can F-43 tune or remap my bike, or add power?</span></summary><div class="a"><p>No. F-43 can't flash, remap, code or adjust the ECU, and it can't operate any part of the bike. It shows what your bike is doing; it doesn't change how it runs. Power and torque figures in the app are estimates worked out from your riding data.</p></div></details>
     <details data-c="ecu"><summary><span>Can it turn on the check-engine light or create a fault code?</span></summary><div class="a"><p>Reading data doesn't set fault codes. If a warning light comes on only while the adapter is plugged in, suspect the hardware: a loose plug, a cable wired for a different bike, or a faulty adapter. Unplug it and stop using that cable or adapter until it's checked.</p></div></details>
-    <details data-c="ecu"><summary><span>What happens if the Bluetooth link drops mid-ride?</span></summary><div class="a"><p>Nothing happens to the bike. The adapter plays no part in how the engine runs. F-43 calls out "Link lost", tries to reconnect, and marks the readings that have stopped updating.</p></div></details>
+    <details data-c="ecu"><summary><span>What happens if the Bluetooth link drops mid-ride?</span></summary><div class="a"><p>Nothing happens to the bike. The adapter plays no part in how the engine runs. F-43 calls out "Link lost", tries to reconnect, and marks the readings that have stopped updating. If it keeps happening, LINK CONTROL can share a link report with us: the adapter's last exchanges, with no location and no VIN.</p></div></details>
     <details data-c="ecu"><summary><span>Is it safe to clear fault codes?</span></summary><div class="a"><p>Only after the fault is fixed. Clearing erases the stored codes, turns off the check-engine light and resets the emission readiness monitors. It doesn't repair anything, and the light comes back if the fault is still there. Never clear codes just before a service visit: the code is what your mechanic needs.</p></div></details>
     <details data-c="wire"><summary><span>Will the adapter drain my bike's battery?</span></summary><div class="a"><p>Not while you ride. Parked is different: on some bikes the diagnostic port stays powered with the key off, and a dongle left in it keeps drawing current. Over days that can flatten a small motorcycle battery. Unplug the adapter if the bike will sit for more than a couple of days.</p></div></details>
     <details data-c="wire"><summary><span>Can I leave the adapter plugged in for daily riding?</span></summary><div class="a"><p>Yes. Check once whether your port is live with the key off: if the adapter's light stays on with the key out, it's drawing from the battery. Push it fully home and secure it so it can't wobble; a loose plug is the usual cause of dropouts.</p></div></details>
