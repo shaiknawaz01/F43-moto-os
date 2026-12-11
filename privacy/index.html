@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>Privacy Policy — F-43 Moto OS</h1>
-<p class="muted"><strong>Last updated:</strong> 13 August 2026 &middot;
+<p class="muted"><strong>Last updated:</strong> 11 December 2026 &middot;
 <strong>App:</strong> F-43 Moto OS (<code>in.nawaz.f43moto</code>) &middot;
 <strong>Developer:</strong> Hangar 43 &middot;
 <strong>Contact:</strong> <a href="mailto:f43moto@gmail.com">f43moto@gmail.com</a></p>
@@ -42,7 +42,7 @@ Android itself copies app data to your personal Google Drive — see
 <tr><td>Bluetooth</td><td>Connect to your ELM327 OBD-II adapter</td><td>No</td></tr>
 <tr><td>Vehicle/engine data</td><td>Dashboard, health, diagnostics, ride logs</td><td>Stored locally only</td></tr>
 <tr><td>Ride history &amp; trip logs</td><td>Analytics, logbook, export</td><td>Local; exported only when you choose (CSV/JSON/GPX)</td></tr>
-<tr><td>Emergency contacts (name, phone)</td><td>SOS button &amp; crash auto-alert</td><td>Local. Used only to hand a number to your dialer/SMS app on SOS</td></tr>
+<tr><td>Emergency contacts (name, phone)</td><td>SOS button &amp; crash auto-alert</td><td>Local. Used only on SOS: to call your main contact and to fill in the text in your SMS app</td></tr>
 <tr><td>Photos you pick</td><td>Over-speed reminder card; boot screen</td><td>Copied to the app's private storage; never uploaded</td></tr>
 </table>
 
@@ -52,10 +52,14 @@ Android itself copies app data to your personal Google Drive — see
 <li><strong>OpenStreetMap / Nominatim / OSRM</strong> — map tiles, place search, routing. <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy">Privacy</a></li>
 <li><strong>Google Maps</strong> — opened in your browser/Maps app when you tap navigate or find fuel. <a href="https://policies.google.com/privacy">Privacy</a></li>
 </ul>
-<p>When you trigger <strong>SOS</strong>, the app opens your phone's own SMS app
-and dialer pre-filled; you give the final send/call. The message includes a
-Google Maps link to your last known location. F-43 does not send these messages
-itself and keeps no copy.</p>
+<p>When you trigger <strong>SOS</strong>, or a crash countdown ends without
+you tapping I'M OK, the app opens your phone's own SMS app with the message
+filled in; you give the final send. The message includes a Google Maps link to
+your last known location. F-43 does not send text messages itself and keeps no
+copy. It then calls your main emergency contact directly, through your phone's
+own calling service and SIM, so a hurt rider doesn't have to pick an app or a
+SIM. Calls to 112 always go through your phone's dialer. F-43 keeps no record
+of the call.</p>
 
 <h2>What we do NOT do</h2>
 <ul>
@@ -75,6 +79,7 @@ itself and keeps no copy.</p>
 <li><strong>Display over other apps / run on boot</strong> — optional auto-launch on bike power (off by default).</li>
 <li><strong>Notification access</strong> (optional, you enable it) — read the playing media session for dock controls.</li>
 <li><strong>Foreground service</strong> — keep telemetry alive while backgrounded during a ride.</li>
+<li><strong>Phone</strong> (make calls; read phone state) — used only for SOS: to place the call to your emergency contact directly, and to pick which SIM to call from (your default calling SIM, else your mobile-data SIM). F-43 does not read your call log, your contacts' calls, or your phone number. If you don't allow it, SOS opens your dialer with the number ready instead.</li>
 </ul>
 <p>You can revoke any permission in Android Settings; the related feature
 degrades gracefully.</p>
