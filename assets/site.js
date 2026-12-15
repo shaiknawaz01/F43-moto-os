@@ -233,6 +233,43 @@
   }), { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
   $$('[data-reveal], .ticker, .fin-copy').forEach((el) => revealIO.observe(el));
 
+  // ── scenes: the section line drawings load only as their section comes
+  // near, fade in, and animate only while on screen ──
+  const sceneIO = new IntersectionObserver((es) => es.forEach((e) => {
+    const el = e.target;
+    if (e.isIntersecting && !el.dataset.loaded) {
+      el.dataset.loaded = '1';
+      const img = new Image();
+      img.onload = () => { el.style.setProperty('--art', `url(${el.dataset.scene})`); el.classList.add('on'); };
+      img.src = el.dataset.scene;
+    }
+    el.classList.toggle('live', e.isIntersecting);
+  }), { rootMargin: '360px 0px' });
+  $$('[data-scene]').forEach((el) => sceneIO.observe(el));
+  // The hangar doors roll open once the Pro section is well in view.
+  const hangar = $('.scene-hangar');
+  if (hangar) {
+    const doorIO = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      hangar.classList.add('open');
+      doorIO.disconnect();
+    }), { threshold: 0.35 });
+    doorIO.observe(hangar);
+  }
+  // The route to the runway flies only while it is on screen; with reduced
+  // motion it is shown flown, the jet at the runway.
+  const route = $('.flightpath svg');
+  if (route && route.pauseAnimations) {
+    route.pauseAnimations();
+    if (reduce) {
+      route.setCurrentTime(8.2);
+    } else {
+      new IntersectionObserver((es) => es.forEach((e) => (
+        e.isIntersecting ? route.unpauseAnimations() : route.pauseAnimations()
+      ))).observe(route);
+    }
+  }
+
   // ── boot: the power-on self-test, once per visit ──
   const ready = () => {
     if (root.classList.contains('ready')) return;
@@ -427,7 +464,25 @@
     const RATIO = [0, 6.2, 9.4, 12.2, 14.8, 16.8, 18.2]; // km/h per 1000 rpm
     const ACC = [0, 26, 18, 13, 10, 8, 6.6];              // km/h per s at full throttle
     const RED = 9000, IDLE = 1150, SHIFT = 7800;
-    const S = { v: 0, rpm: IDLE, g: 1, thr: 0, lean: 0, pitch: 0, hdg: 84, dist: 0, cut: 0, cd: 0, g2: 1, flash: 0 };
+    const S = { v: 0, rpm: IDLE, g: 1, thr: 0, lean: 0, pitch: 0, hdg: 84, dist: 0, cut: 0, cd: 0, g2: 1, flash: 0,
+      curv: 0, maxL: 0, maxR: 0, maxG: 1, ride: 0 };
+    let ctlTop = 0, copyR = 0;
+    // the distant ridge on the horizon, tinted once into its own canvas
+    let ridge = null;
+    {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const x = c.getContext('2d');
+        // thicken the hairlines a little, then tint them
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]]) x.drawImage(im, dx, dy);
+        x.globalCompositeOperation = 'source-in';
+        x.fillStyle = '#35E0F0'; x.fillRect(0, 0, c.width, c.height);
+        ridge = c;
+      };
+      im.src = 'assets/art/hud-ridge.webp';
+    }
     let t = 0, auto = !reduce, lastInput = -1e9;
     let holdBtn = false, holdKey = false, keyLean = 0, ptrLean = null, tiltLean = null;
     const input = () => { lastInput = performance.now(); if (auto) { auto = false; modeEl.textContent = 'Manual'; } wakeHud(); };
@@ -463,7 +518,9 @@
     });
 
     // mouse leans the bike; a finger drags across the cockpit
-    const center = () => (W >= 900 ? W * (W < 1280 ? 0.75 : 0.7) : W / 2);
+    // wide screens: as big as the height allows, kept clear of the header and the right edge
+    const hudR = () => (W >= 900 ? Math.min(W * 0.165, (H - 82 - 24) / 3.3, ctlTop > 200 ? (ctlTop - 98) / 2.93 : 1e9) : 0);
+    const center = () => (W >= 900 ? Math.min(W * (W < 1280 ? 0.75 : 0.7), W - hudR() * 1.72 - 18) : W / 2);
     if (fine) {
       hero.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
@@ -587,9 +644,16 @@
       }
       S.flash = Math.max(0, S.flash - dt * 3);
       S.lean += (clamp(leanT, -55, 55) - S.lean) * Math.min(1, dt * 4);
-      if (S.v > 3) S.hdg = (S.hdg + clamp((9.81 * Math.tan((S.lean * Math.PI) / 180)) / (S.v / 3.6) * 57.3, -45, 45) * dt + 360) % 360;
+      // a leaned bike turns at g·tan(lean)/v; the road ahead bends the same way
+      const ms = S.v / 3.6, yaw = ms > 0.8 ? (9.81 * Math.tan((S.lean * Math.PI) / 180)) / ms : 0;
+      if (S.v > 3) S.hdg = (S.hdg + clamp(yaw * 57.3, -45, 45) * dt + 360) % 360;
+      const curvT = ms > 0.8 ? clamp((yaw / ms) * 0.22, -0.006, 0.006) : 0;
+      S.curv += (curvT - S.curv) * Math.min(1, dt * 2.5);
+      if (S.v > 5) { if (S.lean < 0) S.maxL = Math.max(S.maxL, -S.lean); else S.maxR = Math.max(S.maxR, S.lean); }
+      if (S.v > 1) S.ride += dt;
       S.pitch += (clamp(acc * 0.28, -5, 6) - S.pitch) * Math.min(1, dt * 3);
       S.g2 = 1 / Math.cos((S.lean * Math.PI) / 180);
+      if (S.v > 5) S.maxG = Math.max(S.maxG, S.g2);
       S.dist += (S.v / 3.6) * dt;
       thrFill.style.setProperty('--thr', S.thr.toFixed(3));
       tuneSound();
@@ -604,8 +668,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       const wide = W >= 900;
-      const cx = center(), cy = wide ? H * 0.47 : H * 0.42;
-      const R = wide ? Math.min(H * 0.28, W * (W < 1280 ? 0.13 : 0.15)) : Math.min(H * 0.26, W * 0.29);
+      const top = wide ? 82 : 74, low = ctlTop > top ? ctlTop - 10 : H;
+      const R = wide ? hudR() : Math.min(W * 0.315, (low - top) / 2.98);
+      const cx = center(), cy = top + R * 1.66 + (wide ? 6 : 0);
+      // type never drops below what a person can read
+      const px = (k, min = 10) => Math.max(min, Math.round(R * k));
       const ppd = R / 22, lr = (S.lean * Math.PI) / 180, diag = Math.hypot(W, H);
 
       // the world: sky, road and pitch ladder roll with the bike
@@ -619,37 +686,77 @@
       ctx.fillStyle = gr; ctx.fillRect(-diag, 0, diag * 2, diag);
 
       const f = H * 0.5, camH = 1.25, gap = 8, off = S.dist % gap;
+      const bend = (z) => (S.curv * z * z) / 2;            // metres sideways at z metres ahead
+      const sx = (x, z) => (f * (x + bend(z))) / z, sy = (z) => (f * camH) / z;
+      // the ground grid: faint, straight, it is the ground not the road
       ctx.lineWidth = 1;
-      for (let k = -12; k <= 12; k++) {
-        if (!k) continue;
-        const edge = Math.abs(k) === 1;
-        ctx.strokeStyle = `rgba(${CY},${edge ? 0.42 : 0.09})`;
-        ctx.lineWidth = edge ? 1.6 : 1;
-        const xb = edge ? k * 2.2 : k * 3.2;
-        line(0, 0, (f * xb) / 0.6, (f * camH) / 0.6);
+      for (let k = 2; k <= 12; k++) {
+        ctx.strokeStyle = `rgba(${CY},0.07)`;
+        for (const sd of [-1, 1]) line(0, 0, (f * sd * k * 3.2) / 0.6, (f * camH) / 0.6);
       }
-      ctx.lineWidth = 1;
+      // the far ridge, fixed to the compass: turn and it slides past
+      if (ridge) {
+        const per0 = Math.PI * f, rh = clamp((per0 / (ridge.width / ridge.height)) * 0.5, 18, R * 0.5);
+        const per = Math.PI * f;                            // pixels per 180°, one tile and its mirror per turn
+        const x0 = -((S.hdg / 180) * per) % (per * 2);
+        ctx.globalAlpha = 0.8;
+        for (let n = -3; n <= 3; n++) {
+          const x = x0 + n * per;
+          ctx.save();
+          ctx.translate(x, 0);
+          if (((n % 2) + 2) % 2) { ctx.translate(per, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(ridge, 0, -rh, per, rh);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      // lane lines: the road bends with the turn
+      const fadeAt = (y) => clamp(y / (f * 0.06)) * clamp((f * 1.3 - y) / (f * 0.5));
+      for (const ex of [-2.2, 2.2]) {
+        ctx.strokeStyle = `rgba(${CY},0.5)`; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        let first = true;
+        for (let z = 0.8; z < 220; z *= 1.12) {
+          const x = sx(ex, z), y = sy(z);
+          if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      // cross lines and the centre dashes scroll toward you
       for (let i = 0; i < 34; i++) {
         const z = gap * i + (gap - off) + 1.2;
-        const y = (f * camH) / z;
-        // fade in from the horizon, and out again before the lines reach the camera
+        const y = sy(z);
         const fade = clamp(y / (f * 0.35)) * clamp((f * 1.15 - y) / (f * 0.5));
-        ctx.strokeStyle = `rgba(${CY},${(fade * 0.2).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${CY},${(fade * 0.16).toFixed(3)})`; ctx.lineWidth = 1;
         line(-diag, y, diag, y);
-        if (z < 3.5) continue; // a dash this close would fill half the screen
-        const z2 = z + 3, y2 = (f * camH) / z2;
-        ctx.fillStyle = `rgba(${TX},${(fade * 0.45).toFixed(3)})`;
+        if (z < 6) continue; // a dash this close would fill half the screen
+        const z2 = z + 3, y2 = sy(z2), near = clamp((z - 6) / 6);
+        ctx.fillStyle = `rgba(${TX},${(fade * near * 0.45).toFixed(3)})`;
         ctx.beginPath();
-        ctx.moveTo((-f * 0.07) / z, y); ctx.lineTo((f * 0.07) / z, y);
-        ctx.lineTo((f * 0.07) / z2, y2); ctx.lineTo((-f * 0.07) / z2, y2);
+        ctx.moveTo(sx(-0.07, z), y); ctx.lineTo(sx(0.07, z), y);
+        ctx.lineTo(sx(0.07, z2), y2); ctx.lineTo(sx(-0.07, z2), y2);
         ctx.fill();
+      }
+      // roadside posts with amber reflectors, every 20 m
+      const pg = 20, po = S.dist % pg;
+      for (let i = 0; i < 9; i++) {
+        const z = pg * i + (pg - po) + 2;
+        const a = fadeAt(sy(z)) * clamp((z - 3) / 6);
+        if (a <= 0.01) continue;
+        for (const ex of [-3.6, 3.6]) {
+          const x = sx(ex, z), yb = sy(z), yt = (f * (camH - 1)) / z;
+          ctx.strokeStyle = `rgba(${TX},${(a * 0.55).toFixed(3)})`; ctx.lineWidth = Math.max(1, 6 / z);
+          line(x, yb, x, yt);
+          ctx.fillStyle = `rgba(245,183,49,${(a * 0.9).toFixed(3)})`;
+          ctx.fillRect(x - Math.max(1, 4 / z), yt, Math.max(2, 8 / z), Math.max(2, 10 / z));
+        }
       }
       ctx.strokeStyle = `rgba(${CY},0.16)`; ctx.lineWidth = 7; line(-diag, 0, diag, 0);
       ctx.strokeStyle = 'rgba(138,240,250,0.95)'; ctx.lineWidth = 1.5; line(-diag, 0, diag, 0);
 
       ctx.save();
       ctx.beginPath(); ctx.arc(0, -S.pitch * ppd, R * 0.92, 0, Math.PI * 2); ctx.clip();
-      ctx.font = `600 ${Math.round(R * 0.075)}px Oxanium, sans-serif`;
+      ctx.font = `600 ${px(0.075)}px Oxanium, sans-serif`;
       ctx.textBaseline = 'middle';
       for (let p = -25; p <= 25; p += 5) {
         if (!p) continue;
@@ -668,6 +775,35 @@
       ctx.restore();
       ctx.restore();
 
+      // the world runs edge to edge: it dims behind the headline so the words stay
+      // readable, and fades out under the header and above the controls
+      {
+        ctx.globalCompositeOperation = 'destination-in';
+        if (wide && copyR > 0) {
+          const hx = ctx.createLinearGradient(0, 0, W, 0), a = clamp(copyR / W), b = clamp((copyR + 180) / W);
+          hx.addColorStop(0, 'rgba(0,0,0,0.3)'); hx.addColorStop(a, 'rgba(0,0,0,0.3)');
+          hx.addColorStop(b, '#000'); hx.addColorStop(1, '#000');
+          ctx.fillStyle = hx; ctx.fillRect(0, 0, W, H);
+        }
+        const bot = wide ? H : Math.max(top + 40, ctlTop);
+        const vy = ctx.createLinearGradient(0, 0, 0, H);
+        vy.addColorStop(0, 'rgba(0,0,0,0)'); vy.addColorStop(clamp(top / H), 'rgba(0,0,0,0)');
+        vy.addColorStop(clamp((top + 50) / H), '#000'); vy.addColorStop(clamp((bot - 60) / H), '#000');
+        vy.addColorStop(clamp(bot / H), 'rgba(0,0,0,0)'); vy.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = vy; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      // flight path marker: where the bike is going, 40 m down the road
+      {
+        const z = 40, wx = (f * bend(z)) / z, wy = (f * camH) / z + S.pitch * ppd;
+        const fx = cx + Math.cos(-lr) * wx - Math.sin(-lr) * wy, fy = cy + Math.sin(-lr) * wx + Math.cos(-lr) * wy;
+        const rr = Math.max(5, R * 0.045);
+        ctx.strokeStyle = '#8AF0FA'; ctx.lineWidth = Math.max(1.5, R * 0.012);
+        ctx.beginPath(); ctx.arc(fx, fy, rr, 0, Math.PI * 2); ctx.stroke();
+        line(fx - rr * 3, fy, fx - rr, fy); line(fx + rr, fy, fx + rr * 3, fy); line(fx, fy - rr, fx, fy - rr * 2.2);
+      }
+
       // fixed instruments
       ctx.strokeStyle = `rgba(${CY},0.25)`; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
@@ -678,6 +814,12 @@
       for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
         const ang = -Math.PI / 2 + (a * Math.PI) / 180, len = a % 30 === 0 ? R * 0.09 : R * 0.05;
         line(cx + Math.cos(ang) * br, cy + Math.sin(ang) * br, cx + Math.cos(ang) * (br + len), cy + Math.sin(ang) * (br + len));
+      }
+      ctx.strokeStyle = '#F5B731'; ctx.lineWidth = Math.max(2, R * 0.018);
+      for (const [pk, sd] of [[S.maxL, -1], [S.maxR, 1]]) {
+        if (pk < 3) continue;
+        const a = -Math.PI / 2 - (sd * Math.min(pk, 60) * Math.PI) / 180;
+        line(cx + Math.cos(a) * (br + R * 0.02), cy + Math.sin(a) * (br + R * 0.02), cx + Math.cos(a) * (br + R * 0.13), cy + Math.sin(a) * (br + R * 0.13));
       }
       const pa = -Math.PI / 2 - lr, hot = Math.abs(S.lean) > 40;
       ctx.fillStyle = hot ? '#F5B731' : '#35E0F0';
@@ -693,6 +835,16 @@
       ctx.moveTo(cx - R * 0.4, cy); ctx.lineTo(cx - R * 0.15, cy); ctx.lineTo(cx - R * 0.075, cy + R * 0.075);
       ctx.lineTo(cx, cy); ctx.lineTo(cx + R * 0.075, cy + R * 0.075); ctx.lineTo(cx + R * 0.15, cy); ctx.lineTo(cx + R * 0.4, cy);
       ctx.stroke();
+
+      // past 45° the cockpit calls it
+      if (Math.abs(S.lean) > 45 && ((t * 4) | 0) % 2 === 0) {
+        const bw2 = R * 0.42, bh2 = Math.max(16, R * 0.13), by2 = cy - R * 0.5;
+        ctx.strokeStyle = '#F5B731'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - bw2 / 2, by2 - bh2 / 2, bw2, bh2);
+        ctx.fillStyle = '#F5B731'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `700 ${px(0.09, 12)}px Rajdhani, sans-serif`;
+        ctx.fillText('BANK', cx, by2 + 1);
+      }
 
       // rev ladders, VECTOR style
       const N = 18, lit = (S.rpm / RED) * N, blink = S.rpm > SHIFT && ((t * 12) | 0) % 2 === 0;
@@ -712,13 +864,23 @@
       }
 
       // heading tape
-      const tw = R * 1.5, ty = cy - R * 1.42, ppdH = tw / 70;
+      const edge = wide ? 24 : 10, x0 = edge, x1 = W - edge;
+      const ty = cy - R * 1.36, ppdH = (R * 1.5) / 70;
       ctx.save();
-      ctx.beginPath(); ctx.rect(cx - tw / 2, ty - R * 0.2, tw, R * 0.3); ctx.clip();
+      ctx.beginPath(); ctx.rect(x0, ty - R * 0.2, x1 - x0, R * 0.3); ctx.clip();
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.font = `700 ${Math.round(R * 0.085)}px Rajdhani, sans-serif`;
-      for (let d = Math.floor((S.hdg - 40) / 5) * 5; d <= S.hdg + 40; d += 5) {
-        const x = cx + (d - S.hdg) * ppdH, a = clamp(1 - Math.abs(x - cx) / (tw / 2)) * 0.85;
+      ctx.font = `700 ${px(0.085, 11)}px Rajdhani, sans-serif`;
+      // dim behind the headline column, like the world
+      const dimAt = (x) => (wide && copyR > 0 ? 0.3 + 0.7 * clamp((x - copyR) / 180) : 1);
+      {
+        const g = ctx.createLinearGradient(x0, 0, x1, 0);
+        for (let k = 0; k <= 10; k++) { const x = x0 + ((x1 - x0) * k) / 10; g.addColorStop(k / 10, `rgba(${TX},${(0.18 * dimAt(x)).toFixed(3)})`); }
+        ctx.strokeStyle = g; ctx.lineWidth = 1;
+        line(x0, ty + R * 0.08, x1, ty + R * 0.08);
+      }
+      for (let d = Math.floor((S.hdg - (cx - x0) / ppdH) / 5) * 5; d <= S.hdg + (x1 - cx) / ppdH; d += 5) {
+        const x = cx + (d - S.hdg) * ppdH;
+        const a = clamp(Math.min(x - x0, x1 - x) / 70) * (0.4 + 0.45 * clamp(1 - Math.abs(x - cx) / (R * 2.2))) * dimAt(x);
         const dd = ((d % 360) + 360) % 360, major = dd % 30 === 0;
         ctx.strokeStyle = `rgba(${TX},${a})`; ctx.lineWidth = 1.2;
         line(x, ty + R * 0.08, x, ty + R * (major ? -0.0 : 0.04));
@@ -730,8 +892,14 @@
       ctx.restore();
       ctx.fillStyle = '#35E0F0';
       ctx.beginPath(); ctx.moveTo(cx, ty + R * 0.1); ctx.lineTo(cx - R * 0.035, ty + R * 0.16); ctx.lineTo(cx + R * 0.035, ty + R * 0.16); ctx.fill();
-      ctx.font = `600 ${Math.round(R * 0.08)}px Oxanium, sans-serif`;
-      ctx.fillText(String(Math.round(S.hdg) % 360).padStart(3, '0'), cx, ty + R * 0.26);
+      {
+        const hw = Math.max(46, R * 0.3), hh = Math.max(20, R * 0.13), hy = ty - R * 0.085;
+        ctx.fillStyle = 'rgba(5,8,11,0.92)'; ctx.strokeStyle = '#35E0F0'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.rect(cx - hw / 2, hy - hh / 2, hw, hh); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E8EEF4'; ctx.textBaseline = 'middle';
+        ctx.font = `600 ${px(0.085, 12)}px Oxanium, sans-serif`;
+        ctx.fillText(String(Math.round(S.hdg) % 360).padStart(3, '0'), cx, hy + 1);
+      }
 
       // speed, gear and revs
       const bw = R * 0.66, bh = R * 0.36, bx = cx - bw / 2, by = cy + R * 0.36, c = R * 0.05;
@@ -743,7 +911,7 @@
       ctx.font = `600 ${Math.round(R * 0.27)}px Oxanium, sans-serif`;
       ctx.fillText(String(Math.round(S.v)), cx, by + bh * 0.53);
       ctx.fillStyle = `rgba(${TX},0.55)`;
-      ctx.font = `700 ${Math.round(R * 0.062)}px Rajdhani, sans-serif`;
+      ctx.font = `700 ${px(0.062)}px Rajdhani, sans-serif`;
       ctx.fillText('KM/H', cx, by + bh + R * 0.07);
       const gx = cx + R * 0.52, gs = R * 0.24;
       ctx.fillStyle = 'rgba(5,8,11,0.86)'; ctx.strokeStyle = S.flash > 0 ? `rgba(245,183,49,${0.4 + S.flash * 0.6})` : `rgba(${CY},0.45)`;
@@ -752,19 +920,19 @@
       ctx.font = `600 ${Math.round(R * 0.17)}px Oxanium, sans-serif`;
       ctx.fillText(String(S.g), gx, by + bh / 2 + 1);
       ctx.fillStyle = `rgba(${TX},0.55)`;
-      ctx.font = `700 ${Math.round(R * 0.055)}px Rajdhani, sans-serif`;
+      ctx.font = `700 ${px(0.055)}px Rajdhani, sans-serif`;
       ctx.fillText('GEAR', gx, by + bh + R * 0.07);
       const rx = cx - R * 0.55;
       ctx.fillStyle = S.rpm > SHIFT ? '#F5B731' : '#E8EEF4';
-      ctx.font = `600 ${Math.round(R * 0.11)}px Oxanium, sans-serif`;
+      ctx.font = `600 ${px(0.11, 12)}px Oxanium, sans-serif`;
       ctx.fillText(fmt(S.rpm / 10) + '0', rx, by + bh / 2);
       ctx.fillStyle = `rgba(${TX},0.55)`;
-      ctx.font = `700 ${Math.round(R * 0.055)}px Rajdhani, sans-serif`;
+      ctx.font = `700 ${px(0.055)}px Rajdhani, sans-serif`;
       ctx.fillText(S.rpm > SHIFT && blink ? 'SHIFT' : 'RPM', rx, by + bh + R * 0.07);
 
       // lean and load under the instrument
       const ly = cy + R * 1.2;
-      ctx.font = `700 ${Math.round(R * 0.085)}px Rajdhani, sans-serif`;
+      ctx.font = `700 ${px(0.085, 12)}px Rajdhani, sans-serif`;
       ctx.fillStyle = hot ? '#F5B731' : `rgba(${TX},0.8)`;
       const la = Math.abs(Math.round(S.lean));
       ctx.fillText(`LEAN ${la}°${la ? (S.lean < 0 ? ' L' : ' R') : ''}`, cx - R * 0.42, ly);
@@ -773,17 +941,21 @@
 
       // brackets round the instrument on wide screens
       if (wide) {
-        const ex = R * 1.78, ey = R * 1.62, L = R * 0.14;
+        const fx0 = x0, fx1 = x1, fy0 = 78, fy1 = H - 14, L = Math.max(22, R * 0.14);
         ctx.strokeStyle = `rgba(${CY},0.45)`; ctx.lineWidth = 1.5;
-        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          const x = cx + sx * ex, y = cy + sy * ey;
-          ctx.beginPath(); ctx.moveTo(x, y - sy * -L); ctx.lineTo(x, y); ctx.lineTo(x - sx * L, y); ctx.stroke();
+        for (const [x, y, sx, sy] of [[fx0, fy0, -1, -1], [fx1, fy0, 1, -1], [fx0, fy1, -1, 1], [fx1, fy1, 1, 1]]) {
+          ctx.beginPath(); ctx.moveTo(x, y - sy * L); ctx.lineTo(x, y); ctx.lineTo(x - sx * L, y); ctx.stroke();
         }
-        ctx.textAlign = 'left'; ctx.fillStyle = `rgba(${TX},0.45)`;
-        ctx.font = `700 ${Math.round(R * 0.06)}px Rajdhani, sans-serif`;
-        ctx.fillText('F-43 · FLIGHT INSTRUMENTS · SIMULATED', cx - ex + L * 0.6, cy - ey + R * 0.1);
+        const fs = px(0.06, 11), r1 = fy0 + fs + 4, r2 = r1 + fs * 1.45;
+        ctx.textBaseline = 'alphabetic'; ctx.fillStyle = `rgba(${TX},0.5)`;
+        ctx.font = `700 ${fs}px Rajdhani, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText('F-43 · FLIGHT INSTRUMENTS · SIMULATED', fx0 + 10, r1);
+        const mm = Math.floor(S.ride / 60), ss = Math.floor(S.ride % 60);
+        ctx.fillText(`TRIP ${(S.dist / 1000).toFixed(2)} KM · ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, fx0 + 10, r2);
         ctx.textAlign = 'right';
-        ctx.fillText(auto ? 'AUTOPILOT' : 'MANUAL', cx + ex - L * 0.6, cy - ey + R * 0.1);
+        ctx.fillText(auto ? 'AUTOPILOT' : 'MANUAL', fx1 - 10, r1);
+        ctx.fillText(`MAX ${Math.round(S.maxL)}°L ${Math.round(S.maxR)}°R · ${S.maxG.toFixed(2)} G`, fx1 - 10, r2);
         ctx.textAlign = 'center';
       }
     };
@@ -799,6 +971,10 @@
       const r = wrap.getBoundingClientRect();
       dpr = Math.min(2, devicePixelRatio || 1);
       W = r.width; H = r.height;
+      const cr = $('.ctl', wrap).getBoundingClientRect();
+      ctlTop = cr.top - r.top;
+      const h1 = $('#h1');
+      copyR = h1 ? h1.getBoundingClientRect().right - r.left : 0;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       draw();
     };
