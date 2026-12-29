@@ -312,7 +312,7 @@
   bar.addEventListener('focusin', () => bar.classList.remove('away'));
 
   // section tracking for the nav and the altitude rail
-  const SECS = [['ride', 'Ride'], ['setup', 'Setup'], ['screens', 'Screens'], ['systems', 'Systems'], ['pro', 'Pro'], ['ranks', 'Ranks'], ['faq', 'FAQ'], ['takeoff', 'T/O']]
+  const SECS = [['ride', 'Ride'], ['tour', 'Tour'], ['need', 'Need'], ['setup', 'Setup'], ['systems', 'Free'], ['screens', 'Faces'], ['pro', 'Pro'], ['ranks', 'Ranks'], ['faq', 'FAQ'], ['takeoff', 'T/O']]
     .map(([id, l]) => ({ id, l, el: document.getElementById(id) }));
   const navLinks = $$('.nav a');
   const marks = $('#railMarks'), cur = $('#railCur');
@@ -466,7 +466,7 @@
     const RED = 9000, IDLE = 1150, SHIFT = 7800;
     const S = { v: 0, rpm: IDLE, g: 1, thr: 0, lean: 0, pitch: 0, hdg: 84, dist: 0, cut: 0, cd: 0, g2: 1, flash: 0,
       curv: 0, maxL: 0, maxR: 0, maxG: 1, ride: 0 };
-    let ctlTop = 0, copyR = 0;
+    let ctlTop = 0, copyR = 0, copyT = 0;
     // the distant ridge on the horizon, tinted once into its own canvas
     let ridge = null;
     {
@@ -668,7 +668,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       const wide = W >= 900;
-      const top = wide ? 82 : 74, low = ctlTop > top ? ctlTop - 10 : H;
+      const top = wide ? 82 : 26, low = ctlTop > top ? ctlTop - 10 : H;
       const R = wide ? hudR() : Math.min(W * 0.315, (low - top) / 2.98);
       const cx = center(), cy = top + R * 1.66 + (wide ? 6 : 0);
       // type never drops below what a person can read
@@ -952,7 +952,8 @@
         ctx.textAlign = 'left';
         ctx.fillText('F-43 · FLIGHT INSTRUMENTS · SIMULATED', fx0 + 10, r1);
         const mm = Math.floor(S.ride / 60), ss = Math.floor(S.ride % 60);
-        ctx.fillText(`TRIP ${(S.dist / 1000).toFixed(2)} KM · ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, fx0 + 10, r2);
+        // on a short window the headline needs this line's room
+        if (copyT > r2 + 12) ctx.fillText(`TRIP ${(S.dist / 1000).toFixed(2)} KM · ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, fx0 + 10, r2);
         ctx.textAlign = 'right';
         ctx.fillText(auto ? 'AUTOPILOT' : 'MANUAL', fx1 - 10, r1);
         ctx.fillText(`MAX ${Math.round(S.maxL)}°L ${Math.round(S.maxR)}°R · ${S.maxG.toFixed(2)} G`, fx1 - 10, r2);
@@ -975,6 +976,7 @@
       ctlTop = cr.top - r.top;
       const h1 = $('#h1');
       copyR = h1 ? h1.getBoundingClientRect().right - r.left : 0;
+      copyT = $('.hero-copy').getBoundingClientRect().top - r.top;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       draw();
     };
@@ -1049,10 +1051,7 @@
   })();
 
   // ── real screens: the phone, the RIDE faces, the CRT switch ──
-  (() => {
-    const stage = $('#deviceStage'), device = $('#device'), screen = $('#screen'), vid = $('#faceVid');
-    const tabs = $$('#faces [role=tab]');
-    const nameEl = $('#faceName'), pill = $('#facePill'), desc = $('#faceDesc');
+  const phonePlayer = ({ stage, device, screen, vid, tabs, label }) => {
     let idx = 0, loaded = false, shown = 0, hold = 0, visible = false, hover = false, img = false;
     let hx = 0, hy = 0, sx = 0;
 
@@ -1062,12 +1061,7 @@
         b.tabIndex = j === i ? 0 : -1;
         b.style.setProperty('--fp', 0);
       });
-      const b = tabs[i];
-      nameEl.textContent = b.firstChild.textContent;
-      const tier = b.dataset.t;
-      pill.className = 'pill ' + (tier === 'all' ? '' : tier);
-      pill.textContent = tier === 'pro' ? 'Pro' : tier === 'free' ? 'Free' : '5 free · 10 Pro';
-      desc.textContent = b.dataset.d;
+      if (label) label(tabs[i]);
     };
     const load = (i) => {
       const v = tabs[i].dataset.v;
@@ -1101,7 +1095,7 @@
     tabs.forEach((b, i) => {
       b.addEventListener('click', (e) => { e.f43 = 1; select(i, true); });
       b.addEventListener('keydown', (e) => {
-        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
         if (!d) return;
         e.preventDefault();
         const n = (idx + d + tabs.length) % tabs.length;
@@ -1158,7 +1152,21 @@
         apply();
       });
     }
-  })();
+  };
+  phonePlayer({ stage: $('#tourStage'), device: $('#tourDevice'), screen: $('#tourScreen'), vid: $('#tourVid'), tabs: $$('#tourTabs [role=tab]') });
+  {
+    const nameEl = $('#faceName'), pill = $('#facePill'), desc = $('#faceDesc');
+    phonePlayer({
+      stage: $('#deviceStage'), device: $('#device'), screen: $('#screen'), vid: $('#faceVid'), tabs: $$('#faces [role=tab]'),
+      label: (b) => {
+        nameEl.textContent = b.firstChild.textContent;
+        const tier = b.dataset.t;
+        pill.className = 'pill ' + (tier === 'all' ? '' : tier);
+        pill.textContent = tier === 'pro' ? 'Pro' : tier === 'free' ? 'Free' : '5 free · 18 Pro';
+        desc.textContent = b.dataset.d;
+      },
+    });
+  }
 
   // ── fault code terminal ──
   (() => {
@@ -1374,8 +1382,8 @@
   // ── FAQ: search and topics ──
   (() => {
     const q = $('#faqQ'), items = $$('#faqList details'), none = $('#faqNone');
-    const cats = $$('#faqCats button');
-    let cat = 'all';
+    const cats = $$('#faqCats button'), more = $('#faqMore');
+    let cat = 'all', all = false;
     items.forEach((d) => { d.__q = d.querySelector('summary span'); d.__s = d.__q.textContent; });
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const apply = () => {
@@ -1383,8 +1391,10 @@
       const re = term.length > 1 ? new RegExp('(' + esc(term) + ')', 'ig') : null;
       let shown = 0;
       const hits = [];
-      items.forEach((d) => {
-        const ok = (cat === 'all' || d.dataset.c === cat) && (!term || d.textContent.toLowerCase().includes(term));
+      const short = !all && cat === 'all' && !term;
+      more.hidden = !short;
+      items.forEach((d, i) => {
+        const ok = (cat === 'all' || d.dataset.c === cat) && (!term || d.textContent.toLowerCase().includes(term)) && !(short && i >= 8);
         d.hidden = !ok;
         const sum = d.__q;
         sum.textContent = d.__s;
@@ -1401,6 +1411,9 @@
       cats.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       apply();
     }));
+    more.textContent = `Show all ${items.length} questions`;
+    more.addEventListener('click', () => { all = true; apply(); items[8].querySelector('summary').focus({ preventScroll: true }); });
+    apply();
   })();
 
   // ═════════ finale: warp to the runway ═════════

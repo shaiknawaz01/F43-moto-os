@@ -11,6 +11,7 @@
   h1 { font-size: 1.7rem; } h2 { margin-top: 1.8em; font-size: 1.2rem; }
   table { border-collapse: collapse; width: 100%; margin: 1em 0; }
   th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: top; }
+  @media (max-width: 480px) { th, td { padding: 6px; font-size: .92em; } }
   th { background: #f4f4f4; }
   code { background: #f0f0f0; padding: 1px 5px; border-radius: 4px; }
   .muted { color: #666; }
@@ -19,7 +20,7 @@
 </head>
 <body>
 <h1>Privacy Policy — F-43 Moto OS</h1>
-<p class="muted"><strong>Last updated:</strong> 11 December 2026 &middot;
+<p class="muted"><strong>Last updated:</strong> 30 December 2026 &middot;
 <strong>App:</strong> F-43 Moto OS (<code>in.nawaz.f43moto</code>) &middot;
 <strong>Developer:</strong> Hangar 43 &middot;
 <strong>Contact:</strong> <a href="mailto:f43moto@gmail.com">f43moto@gmail.com</a></p>
@@ -39,9 +40,9 @@ Android itself copies app data to your personal Google Drive — see
 <tr><th>Data</th><th>Why</th><th>Leaves your device?</th></tr>
 <tr><td>Location (GPS)</td><td>Speed, lean/attitude, ride maps, crash location, local weather, nearby fuel</td><td>Only to the third-party services listed below, only to provide that feature. Not stored by us.</td></tr>
 <tr><td>Motion &amp; position sensors</td><td>Lean angle, g-force, heading, altitude, crash detection</td><td>No</td></tr>
-<tr><td>Bluetooth</td><td>Connect to your ELM327 OBD-II adapter</td><td>No</td></tr>
+<tr><td>Bluetooth</td><td>Connect to your ELM327 OBD-II adapter; read tyre pressure sensors you add</td><td>No. If your sensor isn't listed, you can choose to send us its signal; its Bluetooth address is left out</td></tr>
 <tr><td>Vehicle/engine data</td><td>Dashboard, health, diagnostics, ride logs</td><td>Stored locally only</td></tr>
-<tr><td>Ride history &amp; trip logs</td><td>Analytics, logbook, export</td><td>Local; exported only when you choose (CSV/JSON/GPX)</td></tr>
+<tr><td>Ride history &amp; trip logs</td><td>Analytics, logbook, export</td><td>Local; exported only when you choose (CSV/<wbr>JSON/<wbr>GPX)</td></tr>
 <tr><td>Emergency contacts (name, phone)</td><td>SOS button &amp; crash auto-alert</td><td>Local. Used only on SOS: to call your main contact and to fill in the text in your SMS app</td></tr>
 <tr><td>Photos you pick</td><td>Over-speed reminder card; boot screen</td><td>Copied to the app's private storage; never uploaded</td></tr>
 </table>
@@ -73,7 +74,7 @@ of the call.</p>
 <h2>Permissions</h2>
 <ul>
 <li><strong>Location</strong> (foreground only) — telemetry, maps, weather, crash location. No background location.</li>
-<li><strong>Bluetooth</strong> — connect to your OBD-II adapter.</li>
+<li><strong>Bluetooth</strong> — connect to your OBD-II adapter, and read the tyre pressure sensors you add.</li>
 <li><strong>Motion / high-sampling-rate sensors</strong> — lean, g-force, crash detection.</li>
 <li><strong>Notifications</strong> — warnings and the foreground-service notice.</li>
 <li><strong>Display over other apps / run on boot</strong> — optional auto-launch on bike power (off by default).</li>
@@ -94,7 +95,9 @@ of history.</p>
 <p>This is done by <strong>Android on your behalf</strong>, not by us. The copy
 sits in your own Google account; the developer has no access to it and receives
 nothing. Ride exports (CSV/JSON/GPX) are deliberately excluded from the backup,
-since the app can regenerate them.</p>
+since the app can regenerate them. The second-by-second recording of each ride is
+left out as well, because it would fill the backup; the ride list, scores and
+logbook are included.</p>
 <p>You can switch it off for this app in <strong>Android Settings → System →
 Backup</strong>, or delete the stored copy from the <strong>Google One</strong>
 app.</p>
